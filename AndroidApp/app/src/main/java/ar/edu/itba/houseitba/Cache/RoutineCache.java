@@ -7,7 +7,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
-import ar.edu.itba.houseitba.Classes.Devices.Device;
 import ar.edu.itba.houseitba.Classes.Routines.Routine;
 
 public class RoutineCache {
@@ -22,7 +21,7 @@ public class RoutineCache {
 
     public static List<Routine> GetRoutineCache(){
         if (lastUpdated == null){
-            lastUpdated = new Date(1990, 1, 1);
+            lastUpdated = new Date(0); // Never updated: already expired
         }
 
         Date aux = getCurrentTime();
@@ -56,6 +55,8 @@ public class RoutineCache {
     }
 
     public static Routine GetRoutineById(String id){
+        if (routineHashMap == null)
+            return null;
         return routineHashMap.get(id);
     }
 

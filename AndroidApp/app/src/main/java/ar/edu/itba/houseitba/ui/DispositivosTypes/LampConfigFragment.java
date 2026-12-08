@@ -20,6 +20,7 @@ import androidx.lifecycle.ViewModelProviders;
 import ar.edu.itba.houseitba.Classes.Action;
 import ar.edu.itba.houseitba.Classes.Devices.Device;
 import ar.edu.itba.houseitba.R;
+import ar.edu.itba.houseitba.Utils.Util;
 
 public class LampConfigFragment extends DeviceConfigFragment {
 
@@ -75,7 +76,7 @@ public class LampConfigFragment extends DeviceConfigFragment {
                         actionResult.observe((LifecycleOwner) getContext(), new Observer<Object>() {
                             @Override
                             public void onChanged(Object aObject) {
-                                if(!(Boolean) aObject)
+                                if(Util.isFailure(aObject))
                                     Toast.makeText(getContext(), getString(R.string.fail_off), Toast.LENGTH_LONG).show();
                             }
                         });
@@ -85,7 +86,7 @@ public class LampConfigFragment extends DeviceConfigFragment {
                         actionResult.observe((LifecycleOwner) getContext(), new Observer<Object>() {
                             @Override
                             public void  onChanged(Object aObject) {
-                                if(!(Boolean) aObject)
+                                if(Util.isFailure(aObject))
                                     Toast.makeText(getContext(), getString(R.string.fail_on) , Toast.LENGTH_LONG).show();
                             }
                         });
@@ -117,7 +118,7 @@ public class LampConfigFragment extends DeviceConfigFragment {
                 actionResult.observe((LifecycleOwner) getContext(), new Observer<Object>() {
                     @Override
                     public void onChanged(Object aObject) {
-                        if(aObject == null)
+                        if(Util.isFailure(aObject))
                             Toast.makeText(getContext(), getContext().getString(R.string.fail_brightness) , Toast.LENGTH_LONG).show();
                     }
                 });
@@ -159,13 +160,13 @@ public class LampConfigFragment extends DeviceConfigFragment {
             public void onStopTrackingTouch(SeekBar seekBar) {
                 hsv[0] = seekBar.getProgress();
                 int color = Color.HSVToColor(hsv);
-                String hex = String.format("#%02x%02x%02x", Color.red(color), Color.green(color), Color.blue(color));
+                String hex = Util.colorToHex(Color.red(color), Color.green(color), Color.blue(color));
                 MutableLiveData<Object> actionResult = null;
                 actionResult = mViewModel.doActionWithParams(new Action(device.getId(), "setColor", hex));
                 actionResult.observe((LifecycleOwner) getContext(), new Observer<Object>() {
                     @Override
                     public void onChanged(Object aObject) {
-                        if(aObject == null)
+                        if(Util.isFailure(aObject))
                             Toast.makeText(getContext(), getContext().getString(R.string.fail_color) , Toast.LENGTH_LONG).show();
                     }
                 });

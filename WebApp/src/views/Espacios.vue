@@ -67,53 +67,16 @@
             filteredRooms: [],
             activeFilter: ""
         }),
-        computed: {
-            menuVisibility: function () {
-                let dic = {}
-                for (let i = 0; i < this.rooms.length; i++) {
-                    dic[this.rooms[i].id] = false
-                }
-                return dic
-            },
-        },
         methods: {
             async getRooms () {
                 const result = await api.getObject('rooms')
-                this.rooms = utils.observerArrayToArray(result['result'])
-                this.filteredRooms = this.rooms;
-                console.log("GET")
-            },
-            async deleteObj (id) {
-                this.hideMenu(id)
-                let res = await api.deleteObj('rooms', id)
-                let snack = utils.handleResponse(res);
-                this.$refs.snackComp.showSnack(snack.text, snack.color);
-                this.getRooms()
-            },
-            hideMenu (id) {
-                this.menuVisibility[id] = false
+                this.rooms = utils.observerArrayToArray(result['result'] || [])
+                // Mantiene el filtro que estaba escrito
+                this.filteredRooms = utils.filterByName(this.rooms, this.activeFilter);
             },
             sendFilter(filter){
-                if (filter === ""){
-                    this.filteredRooms = this.rooms;
-                } else {
-                    let aux = [];
-                    if (filter.length > this.activeFilter.length){
-                        for (let i = 0; i < this.filteredRooms.length; i++){
-                            if (this.filteredRooms[i].name.toLowerCase().includes(filter)){
-                                aux.push(this.filteredRooms[i])
-                            }
-                        }
-                    } else {
-                        for (let i = 0; i < this.rooms.length; i++){
-                            if (this.rooms[i].name.toLowerCase().includes(filter)){
-                                aux.push(this.rooms[i])
-                            }
-                        }
-                    }
-                    this.filteredRooms = aux;
-                }
                 this.activeFilter = filter;
+                this.filteredRooms = utils.filterByName(this.rooms, filter);
             }
         },
         created () {

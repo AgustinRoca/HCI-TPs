@@ -13,18 +13,37 @@ corra en el puerto 8080 (`http://localhost:8080/api/` en la web; la IP se config
 
 ## Correr la aplicación web
 
-Requiere Node y npm.
+Requiere Node 12 (la versión de `node-sass` del lockfile no compila con versiones más nuevas) y yarn.
 
 ```bash
 cd WebApp
-npm install
-npm run dev
+yarn install
+yarn dev
 ```
+
+`yarn test:unit` corre los tests de las funciones auxiliares (`src/js/utils.js`).
 
 ## Correr la aplicación Android
 
 Abrir `AndroidApp/` con Android Studio y correrla en un emulador o dispositivo.
 
+## Integración continua
+
+GitHub Actions compila las dos aplicaciones en cada push (`.github/workflows/ci.yml`): la web con Node 12 (tests y
+build) y la de Android con JDK 8 (`assembleDebug` y tests unitarios). No hay tests contra la API, porque no está en el
+repositorio.
+
+## Créditos y contenido de terceros
+
+- La aplicación web parte de la plantilla
+  [Vuetify Material Dashboard](https://github.com/creativetimofficial/vuetify-material-dashboard) de Creative Tim
+  (MIT, Copyright (c) 2019 Creative Tim). Su licencia está en
+  [`WebApp/LICENSE-vuetify-material-dashboard.md`](WebApp/LICENSE-vuetify-material-dashboard.md). Las imágenes del
+  menú lateral se cargan desde la demo de Creative Tim (`demos.creative-tim.com`).
+- Origen no identificado: las imágenes `WebApp/src/assets/defaultRoomImage.jpg` y
+  `WebApp/src/assets/defaultRoutineImage.jpg`, los avatares `Defual_Profile.jpeg` y `Defualt_Profile_Male.jpeg` (sin
+  uso) y el ícono de la app Android. No sabemos de dónde salieron ni bajo qué licencia están.
+
 ## Licencia
 
-[MIT](LICENSE)
+[MIT](LICENSE), salvo el contenido de terceros de la sección anterior.

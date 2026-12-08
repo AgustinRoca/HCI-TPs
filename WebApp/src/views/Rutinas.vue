@@ -83,7 +83,6 @@
 <script>
     import CreateRutine from '../components/create_components/CreateRutine'
     import routinesComponent from '../components/base/RoutinesComponent'
-import { getObjectById } from '../js/api'
 
 
     const api = require('../js/api')
@@ -92,8 +91,6 @@ import { getObjectById } from '../js/api'
     export default {
         components: {CreateRutine, routinesComponent },
         name: 'Rutinas',
-        routines: [],
-        dispositivos: [],
         data: () => ({
             snack: {
                 snackbar: false,
@@ -101,31 +98,23 @@ import { getObjectById } from '../js/api'
                 snacktext: '',
             },
             routines: [],
+            dispositivos: [],
             filteredRoutines: [],
             activeFilter: "",
             deviceIdMap: {},
             actionNameMap:{},
             currentRoutine:'',
         }),
-        computed: {
-            menuVisibility: function () {
-                var dic = {}
-                for (var i = 0; i < this.routines.length; i++) {
-                    dic[this.routines[i].id] = false
-                }
-                return dic
-            },
-
-        },
         methods: {
             async getRoutines () {
                 let result = await api.getObject('routines')
-                this.routines = result['result']
-                this.filteredRoutines = this.routines;
+                this.routines = result['result'] || []
+                // Mantiene el filtro que estaba escrito
+                this.filteredRoutines = utils.filterByName(this.routines, this.activeFilter);
             },
             async getDispositivos () {
                 const devices = await api.getObject('devices')
-                this.dispositivos = devices['devices']
+                this.dispositivos = (devices && devices['devices']) || []
 
 
                 await this.createDeviceIdMap()
@@ -139,16 +128,6 @@ import { getObjectById } from '../js/api'
                 this.showSnack(snack.text, snack.color);
                 this.getRoutines()
             },
-            async doSomething (id, action) {
-                await api.performAction(id, action)
-            },
-            async doSomethingWithValue (id, action, value) {
-                await api.performActionWithValue(id, action, value)
-            },
-            updateDeviceInfo (id, data) {
-                api.updateDeviceInfo(id, data)
-                this.getRoutines()
-            },
             async routineCreated () {
                 this.showSnack('Se creo la nueva rutina ', 'green')
                 this.getRoutines()
@@ -158,8 +137,7 @@ import { getObjectById } from '../js/api'
             }, 
             async executeRoutine (routine) {
                 let res = await api.performRoutine(routine.id);
-                console.log(res);
-                if(res.hasOwnProperty('error')){
+                if(!res || res.hasOwnProperty('error')){
                     this.showSnack('Error al ejecutar la rutina', 'red')
                 }
                 else{
@@ -182,33 +160,9 @@ import { getObjectById } from '../js/api'
                 this.snack.snacktext = text
                 this.snack.snackcolor = color
             },
-            getDeviceName(name){
-                return this.deviceIdMap[name];
-            },
-            createActionNameMap(){
-                this.actionNameMap = utils.getActionNameMap();
-            },
             sendFilter(filter){
-                if (filter === ""){
-                    this.filteredRoutines = this.routines;
-                } else {
-                    let aux = [];
-                    if (filter.length > this.activeFilter.length){
-                        for (let i = 0; i < this.filteredRoutines.length; i++){
-                            if (this.filteredRoutines[i].name.toLowerCase().includes(filter)){
-                                aux.push(this.filteredRoutines[i])
-                            }
-                        }
-                    } else {
-                        for (let i = 0; i < this.routines.length; i++){
-                            if (this.routines[i].name.toLowerCase().includes(filter)){
-                                aux.push(this.routines[i])
-                            }
-                        }
-                    }
-                    this.filteredRoutines = aux;
-                }
                 this.activeFilter = filter;
+                this.filteredRoutines = utils.filterByName(this.routines, filter);
             }
         },
         created () {

@@ -24,9 +24,9 @@
                 this.device.type = ""
             },
 			async createDevice() {
-                if (this.device.name.length > 3 && this.device.name.length < 60){
+                if (utils.isValidName(this.device.name)){
                     const response = await api.createObject("devices", {'type':{'id':this.device_key_mappings[this.device.type]}, 'name':this.device.name, 'meta':{'fav':false}})
-                    if (!response.hasOwnProperty("error")){
+                    if (response && !response.hasOwnProperty("error")){
                         let device = Object.assign({}, response.result);
                         // Le pasa el resultado, que es el objeto con el ID
                         this.$emit("onCreateDevice", device);
@@ -48,10 +48,6 @@
             }
         },
         props:{},
-        device : {
-            name: "",
-            type: ""
-        },
         data(){
             return{
                 device : {

@@ -132,7 +132,18 @@ public class Rutinas extends Fragment {
         this.mViewModel.getRoutines().observe(getActivity(), routinesObserver);
     }
 
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        if (INSTANCE == this)
+            INSTANCE = null;
+    }
+
     public void notifyUpdateData(){
+        // The view (and its lifecycle owner) may already be destroyed
+        if (getView() == null)
+            return;
+
         MutableLiveData<List<Routine>> data = mViewModel.UpdateDataFromCache();
 
         data.observe(getViewLifecycleOwner(), new Observer<List<Routine>>() {

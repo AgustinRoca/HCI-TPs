@@ -1,6 +1,5 @@
 package ar.edu.itba.houseitba.Cache;
 
-import java.time.Period;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Date;
@@ -26,7 +25,7 @@ public class DeviceCache {
 
     public static List<Device> GetDeviceCache(){
         if (lastUpdated == null){
-            lastUpdated = new Date(1990, 1, 1);
+            lastUpdated = new Date(0); // Never updated: already expired
         }
 
         Date aux = getCurrentTime();
@@ -67,17 +66,22 @@ public class DeviceCache {
         }
     }
 
+    // The maps are null until the first fetch and after the cache expires
     public static Device GetDeviceById(String id){
+        if (deviceHashMap == null)
+            return null;
         return deviceHashMap.get(id);
     }
 
     public static Device GetFavDeviceById(String id){
+        if (favDeviceHashMap == null)
+            return null;
         return favDeviceHashMap.get(id);
     }
 
     public static List<Device> GetFavCache(){
         if (lastUpdated == null){
-            lastUpdated = new Date(1990, 1, 1);
+            lastUpdated = new Date(0); // Never updated: already expired
         }
 
         Date aux = getCurrentTime();

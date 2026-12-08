@@ -17,6 +17,7 @@ import androidx.lifecycle.ViewModelProviders;
 import ar.edu.itba.houseitba.Classes.Action;
 import ar.edu.itba.houseitba.Classes.Devices.Device;
 import ar.edu.itba.houseitba.R;
+import ar.edu.itba.houseitba.Utils.Util;
 
 public class DoorConfigFragment extends DeviceConfigFragment {
 
@@ -50,16 +51,15 @@ public class DoorConfigFragment extends DeviceConfigFragment {
         super.onActivityCreated(savedInstanceState);
         mViewModel = ViewModelProviders.of(this).get(DoorConfigViewModel.class);
         this.mViewModel.setDeviceId(this.deviceId);
-        Device device = this.mViewModel.getDevice();
+        this.updateUIToDevice();
+        this.setListeners();
+    }
 
-        if (device.getState().status.equals("opened")){
-            this.stateRadioGroup.check(R.id.radio_door_open);
-        } else {
-            this.stateRadioGroup.check(R.id.radio_door_close);
-        }
+    private void setListeners(){
         this.stateRadioGroup.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(RadioGroup group, int checkedId) {
+                // The device is refreshed after every action, so the lock state is up to date
                 final Device device = mViewModel.getDevice();
                 MutableLiveData<Object> actionResult = null;
 
@@ -72,8 +72,9 @@ public class DoorConfigFragment extends DeviceConfigFragment {
                             actionResult.observe((LifecycleOwner) getContext(), new Observer<Object>() {
                                 @Override
                                 public void onChanged(Object aObject) {
-                                    if(!(Boolean) aObject)
+                                    if(Util.isFailure(aObject))
                                         Toast.makeText(getContext(), getContext().getString(R.string.fail_open), Toast.LENGTH_LONG).show();
+                                    refreshDevice();
                                 }
                             });
                             break;
@@ -82,25 +83,21 @@ public class DoorConfigFragment extends DeviceConfigFragment {
                             actionResult.observe((LifecycleOwner) getContext(), new Observer<Object>() {
                                 @Override
                                 public void  onChanged(Object aObject) {
-                                    if(!(Boolean) aObject)
+                                    if(Util.isFailure(aObject))
                                         Toast.makeText(getContext(), getContext().getString(R.string.fail_close) , Toast.LENGTH_LONG).show();
+                                    refreshDevice();
                                 }
                             });
                             break;
                     }
                 } else {
                     Toast.makeText(getContext(), getContext().getString(R.string.fail_openDoorFirst) , Toast.LENGTH_LONG).show();
+                    // Shows the real state again
+                    refreshDevice();
                 }
             }
         });
 
-        if (device.getState().lock.equals("locked")){
-            this.blockRadioGroup.check(R.id.radio_door_blocked);
-            setInputState(false);
-        } else {
-            this.blockRadioGroup.check(R.id.radio_door_unblocked);
-            setInputState(true);
-        }
         this.blockRadioGroup.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(RadioGroup group, int checkedId) {
@@ -116,8 +113,9 @@ public class DoorConfigFragment extends DeviceConfigFragment {
                         actionResult.observe((LifecycleOwner) getContext(), new Observer<Object>() {
                             @Override
                             public void onChanged(Object aObject) {
-                                if(!(Boolean) aObject)
+                                if(Util.isFailure(aObject))
                                     Toast.makeText(getContext(), getContext().getString(R.string.fail_block), Toast.LENGTH_LONG).show();
+                                refreshDevice();
                             }
                         });
                         break;
@@ -127,14 +125,56 @@ public class DoorConfigFragment extends DeviceConfigFragment {
                         actionResult.observe((LifecycleOwner) getContext(), new Observer<Object>() {
                             @Override
                             public void  onChanged(Object aObject) {
-                                if(!(Boolean) aObject)
+                                if(Util.isFailure(aObject))
                                     Toast.makeText(getContext(), getContext().getString(R.string.fail_unblock) , Toast.LENGTH_LONG).show();
+                                refreshDevice();
                             }
                         });
                         break;
                 }
             }
         });
+    }
+
+    private void removeListeners(){
+        this.stateRadioGroup.setOnCheckedChangeListener(null);
+        this.blockRadioGroup.setOnCheckedChangeListener(null);
+    }
+
+    // Fetches the device again so the UI and the lock check use its current state
+    private void refreshDevice(){
+        if (getView() == null)
+            return;
+
+        mViewModel.updateDeviceExternal().observe(getViewLifecycleOwner(), new Observer<Device>() {
+            @Override
+            public void onChanged(Device device) {
+                if (device != null){
+                    mViewModel.device = device;
+                    removeListeners();
+                    updateUIToDevice();
+                    setListeners();
+                }
+            }
+        });
+    }
+
+    private void updateUIToDevice(){
+        Device device = this.mViewModel.getDevice();
+
+        if (device.getState().status.equals("opened")){
+            this.stateRadioGroup.check(R.id.radio_door_open);
+        } else {
+            this.stateRadioGroup.check(R.id.radio_door_close);
+        }
+
+        if (device.getState().lock.equals("locked")){
+            this.blockRadioGroup.check(R.id.radio_door_blocked);
+            setInputState(false);
+        } else {
+            this.blockRadioGroup.check(R.id.radio_door_unblocked);
+            setInputState(true);
+        }
     }
 
 }

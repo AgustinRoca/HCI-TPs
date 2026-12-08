@@ -65,30 +65,22 @@
                 this.routine.devices_config = utils.getUniqueDevicesFromArray(this.routine.devices_config);
             },
             async saveRoutine(){
-                if (this.routine.name.length > 3 && this.routine.name.length <= 60 && this.routine.devices_config.length > 0){
+                if (utils.isValidName(this.routine.name) && this.routine.devices_config.length > 0){
                     let routineToSave = this.buildRoutine();
-
-                    console.log(JSON.stringify(routineToSave))
-                    await api.createObject("routines", routineToSave)
-                    this.$emit("onCreateRoutine");
+                    const response = await api.createObject("routines", routineToSave)
+                    if (!response || response.hasOwnProperty('error')) {
+                        this.$emit("onFailedRoutine");
+                    } else {
+                        this.$emit("onCreateRoutine");
+                    }
                 }
                 else{
                     this.$emit("onFailedRoutine");
                 }
             },
-            checkboxClick: function(e){
-                e.cancelBubble = true;
-                if(this.hasActivationTime)
-                    this.isTimePanelOpen = [0];
-                else
-                    this.isTimePanelOpen = [];
-            },
             cleanRoutine(){
                 this.routine.devices_config = [];
                 this.routine.name = "";
-                this.routine.hasActivationTime = false;
-                this.routine.activation_time = null;
-                this.isTimePanelOpen = [];
             },
             addConfig(id, name, action, data){
                 let config = {};
@@ -104,9 +96,6 @@
                 let result = {};
                 result.name = this.routine.name;
                 result.actions = [];
-                if (this.routine.hasActivationTime){
-                    result.meta.time = this.routine.activation_time;
-                }
                 for (let i = 0; i < this.routine.devices_config.length; i++){
                     let device = this.routine.devices_config[i];
                     let action = {};
@@ -135,12 +124,9 @@
             return {
                 routine:{
                     name: "",
-                    hasActivationTime: false,
-                    activation_time: null,
                     devices_config: [],
                 },
                 actionCount: 0,
-                isTimePanelOpen: [],
             }
         }
     }

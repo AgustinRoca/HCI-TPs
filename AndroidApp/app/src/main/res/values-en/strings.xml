@@ -146,6 +146,9 @@
     <string name="oven">Oven</string>
     <string name="refrigerator">Refrigerator</string>
     <string name="vacuum">Vacuum</string>
+    <string name="speaker">Speaker</string>
+    <string name="device_not_supported">This device type is not supported</string>
+    <string name="device_not_available">Could not load the device, please try again</string>
     <string name="notf_deviceDeleted_title">Device Deleted</string>
     <string name="notif_deviceChanged_body">Device %1$s switched state</string>
     <string name="notif_deviceChanged_title">Device Modified</string>

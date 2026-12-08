@@ -137,9 +137,8 @@
                             <v-divider></v-divider>
                             Color
                             <v-row no-gutters>
-                                <v-color-picker v-model="dispositivo.color"
-                                                :value="dispositivo.color"
-                                                v-on:input="doSomethingWithValue(dispositivo.id, 'setColor' , [dispositivo.state.color])"></v-color-picker>
+                                <v-color-picker :value="toPickerColor(dispositivo.state.color)"
+                                                v-on:input="colorChanged(dispositivo, $event)"></v-color-picker>
                             </v-row>
                         </template>
                         <template v-else-if="dispositivo.type.name === 'blinds'">
@@ -157,20 +156,31 @@
                             Control
                             <v-row no-gutters>
                                 <v-col>
-                                    <v-btn v-if="dispositivo.state.status === 'stopped'" class="" icon>
+                                    <v-btn icon :disabled="dispositivo.state.status === 'stopped'"
+                                           v-on:click="doSomething(dispositivo.id, 'previousSong')">
                                         <v-icon color="black lighten-1">mdi-skip-previous</v-icon>
                                     </v-btn>
                                 </v-col>
                                 <v-col>
-                                    <v-btn v-if="dispositivo.state.status === 'stopped'" class="" icon>
+                                    <v-btn v-if="dispositivo.state.status === 'playing'" icon
+                                           v-on:click="doSomething(dispositivo.id, 'pause')">
+                                        <v-icon color="black lighten-1">mdi-pause</v-icon>
+                                    </v-btn>
+                                    <v-btn v-else-if="dispositivo.state.status === 'paused'" icon
+                                           v-on:click="doSomething(dispositivo.id, 'resume')">
                                         <v-icon color="black lighten-1">mdi-play</v-icon>
                                     </v-btn>
-                                    <v-btn v-else class="" icon>
-                                        <v-icon color="black lighten-1">mdi-pause</v-icon>
+                                    <v-btn v-else icon v-on:click="doSomething(dispositivo.id, 'play')">
+                                        <v-icon color="black lighten-1">mdi-play</v-icon>
+                                    </v-btn>
+                                    <v-btn icon :disabled="dispositivo.state.status === 'stopped'"
+                                           v-on:click="doSomething(dispositivo.id, 'stop')">
+                                        <v-icon color="black lighten-1">mdi-stop</v-icon>
                                     </v-btn>
                                 </v-col>
                                 <v-col>
-                                    <v-btn v-if="dispositivo.state.status === 'stopped'" class="" icon>
+                                    <v-btn icon :disabled="dispositivo.state.status === 'stopped'"
+                                           v-on:click="doSomething(dispositivo.id, 'nextSong')">
                                         <v-icon color="black lighten-1">mdi-skip-next</v-icon>
                                     </v-btn>
                                 </v-col>
@@ -178,13 +188,16 @@
                             <v-divider></v-divider>
                             Volumen
                             <v-slider v-model="dispositivo.state.volume" step="1" :tick-labels="ticksLabels" min="0" color="black"
-                                      max="10" ticks="always" tick-size="3"></v-slider>
+                                      max="10" ticks="always" tick-size="3"
+                                      v-on:end="doSomethingWithValue(dispositivo.id, 'setVolume', [dispositivo.state.volume])"></v-slider>
                             <v-divider></v-divider>
-                            Genre
+                            Género
                             <v-select
-                                :items="items"
-                                label="Outlined style"
+                                v-model="dispositivo.state.genre"
+                                :items="speakerGenres"
+                                label="Género"
                                 outlined
+                                v-on:change="doSomethingWithValue(dispositivo.id, 'setGenre', [dispositivo.state.genre])"
                             ></v-select>
                         </template>
                         <template v-else-if="dispositivo.type.name === 'oven'">
@@ -330,7 +343,7 @@
                                 <v-col cols="6" md="6">
                                     Movimiento Horizontal
                                     <v-btn-toggle v-model="dispositivo.state.horizontalSwing" mandatory
-                                                  v-on:click="doSomethingWithValue(dispositivo.id, 'setHorizontalSwing' , [dispositivo.state.horizontalSwing])">
+                                                  v-on:change="doSomethingWithValue(dispositivo.id, 'setHorizontalSwing' , [dispositivo.state.horizontalSwing])">
                                         <v-btn value="auto" text>
                                             Auto
                                         </v-btn>
@@ -477,6 +490,40 @@
                                 </v-col>
                             </v-row>
                         </template>
+                        <template v-else-if="dispositivo.type.name === 'alarm'">
+                            <div class="grey--text">Estado: {{ dispositivo.state.status }}</div>
+                            <v-row no-gutters class="pa-2">
+                                <v-col cols="12" md="4">
+                                    <v-text-field v-model="alarmCode" label="Código" type="password" maxlength="4"
+                                                  outlined></v-text-field>
+                                </v-col>
+                                <v-col cols="12" md="8">
+                                    <v-btn text v-on:click="alarmAction(dispositivo.id, 'armStay', [alarmCode])">
+                                        Armar en casa
+                                    </v-btn>
+                                    <v-btn text v-on:click="alarmAction(dispositivo.id, 'armAway', [alarmCode])">
+                                        Armar fuera de casa
+                                    </v-btn>
+                                    <v-btn text v-on:click="alarmAction(dispositivo.id, 'disarm', [alarmCode])">
+                                        Desarmar
+                                    </v-btn>
+                                </v-col>
+                            </v-row>
+                            <v-divider></v-divider>
+                            Cambiar código
+                            <v-row no-gutters class="pa-2">
+                                <v-col cols="12" md="4">
+                                    <v-text-field v-model="newAlarmCode" label="Código nuevo" type="password"
+                                                  maxlength="4" outlined></v-text-field>
+                                </v-col>
+                                <v-col cols="12" md="8">
+                                    <v-btn text
+                                           v-on:click="alarmAction(dispositivo.id, 'changeSecurityCode', [alarmCode, newAlarmCode])">
+                                        Cambiar (con el código actual)
+                                    </v-btn>
+                                </v-col>
+                            </v-row>
+                        </template>
                         <template v-else-if="dispositivo.type.name === 'refrigerator'">
                             Modo
                             <v-row no-gutters class="pa-2">
@@ -531,6 +578,9 @@
     const utils = require('../../js/utils')
     import snack from './Snack'
 
+    // Cuánto esperar sin cambios en el color picker antes de mandar el color
+    const COLOR_DELAY_MS = 400
+
     export default {
         name: 'dispositivos-component',
         components: {snack },
@@ -547,68 +597,53 @@
                 type: String
             }
         },
-        ticksLabels: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-        rooms: [],
-        roomNamesToIds: {},
-        roomIdsToNames: {},
-        objs: [],
-        data: () => ({
-            newName: '',
-            activeFilter: "",
-            objs: [],
-            filteredObjs: [],
-            isFavs: false,
-            isRoom: false,
-            roomId: null,
-            ticksLabels: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-            rooms: [],
-            roomNamesToIds: {},
-            roomIdsToNames: {},
-        }),
-        computed: {
-            menuVisibility: function () {
-                let dic = {}
-                for (let i = 0; i < this.objs.length; i++) {
-                    dic[this.objs[i].id] = false
-                }
-                return dic
-            },
+        data () {
+            return {
+                newName: '',
+                activeFilter: "",
+                objs: [],
+                filteredObjs: [],
+                // El cuarto que se muestra: el de la prop, o el que se pasa a loadData
+                currentRoomId: this.roomId,
+                // Si el menú de configuración de cada dispositivo está abierto, por id
+                menuVisibility: {},
+                ticksLabels: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+                speakerGenres: ['classical', 'country', 'dance', 'latina', 'pop', 'rock'],
+                alarmCode: '',
+                newAlarmCode: '',
+                colorTimers: {},
+                rooms: [],
+                roomNamesToIds: {},
+                roomIdsToNames: {},
+            }
         },
         methods: {
             // Getter de los devices, redirecciona al getter adecuado
-            getDevices(){
+            async getDevices(){
                 if (this.isFavs){
-                    this.getDevicesFavs();
+                    this.objs = await api.getFavoriteDevices();
                 } else if (this.isRoom){
-                    this.getDevicesForRoom(this.roomId)
+                    // Sin cuarto elegido todavía no hay nada que mostrar
+                    this.objs = this.currentRoomId ? (await api.getDevicesForRoom(this.currentRoomId)).result || [] : [];
                 } else {
-                    this.getDevicesDefault()
+                    this.objs = (await api.getObject('devices'))['devices'] || [];
                 }
-            },
-            // Getter para todos los devices
-            async getDevicesDefault(){
-                const devices = await api.getObject('devices')
-                this.objs = devices['devices'];
-                this.filteredObjs = this.objs;
-            },
-            // Getter para los devices de un solo cuarto
-            async getDevicesForRoom(id){
-                const res = (await api.getDevicesForRoom(id)).result;
-                this.objs = res;
-                this.filteredObjs = this.objs;
-            },
-            // Getter de los devices favoritos
-            async getDevicesFavs () {
-                const devices = await api.getFavoriteDevices()
-                this.objs = devices;
-                this.filteredObjs = this.objs;
+                let menus = {}
+                for (let i = 0; i < this.objs.length; i++) {
+                    menus[this.objs[i].id] = false
+                    // Los dispositivos creados desde otro cliente pueden no tener meta
+                    if (!this.objs[i].meta) {
+                        this.objs[i].meta = { fav: false }
+                    }
+                }
+                this.menuVisibility = menus
+                // Mantiene el filtro que estaba escrito
+                this.filteredObjs = utils.filterByName(this.objs, this.activeFilter);
             },
             async getRooms () {
                 const result = await api.getObject('rooms')
                 let roomsAux = utils.observerArrayToArray(result['result'])
-                for (let i = 0; i < roomsAux.length; i++){
-                    this.rooms.push(roomsAux[i].name)
-                }
+                this.rooms = roomsAux.map(room => room.name)
                 this.roomNamesToIds = this.roomNamesToIdsFun(roomsAux);
                 this.roomIdsToNames = this.roomIdsToNamesFun(roomsAux);
             },
@@ -630,22 +665,59 @@
                 await api.removeDeviceFromRoom(id);
                 this.getDevices();
             },
+            // Muestra el error si la acción falló, y actualiza el estado de los dispositivos
+            async afterAction (response) {
+                if (utils.isActionFailure(response)) {
+                    this.$refs.snackComp.showSnack("No se pudo realizar la acción", "red darken-2");
+                }
+                await this.getDevices();
+                return !utils.isActionFailure(response);
+            },
             async doSomething (id, action) {
-                await api.performAction(id, action)
+                return this.afterAction(await api.performAction(id, action));
             },
             async doSomethingWithValue (id, action, value) {
-                console.log(value)
-                await api.performActionWithValue(id, action, value)
+                return this.afterAction(await api.performActionWithValue(id, action, value));
+            },
+            async alarmAction (id, action, codes) {
+                if (!codes.every(code => /^[0-9]{4}$/.test(code))) {
+                    this.$refs.snackComp.showSnack("El código tiene que tener 4 dígitos", "red darken-2");
+                    return;
+                }
+                const response = await api.performActionWithValue(id, action, codes);
+                await this.getDevices();
+                if (utils.isActionFailure(response)) {
+                    this.$refs.snackComp.showSnack("Código incorrecto", "red darken-2");
+                } else {
+                    this.$refs.snackComp.showSnack("Operación exitosa", "indigo darken-1");
+                    if (action === 'changeSecurityCode') {
+                        this.newAlarmCode = '';
+                    }
+                }
+                this.alarmCode = '';
+            },
+            toPickerColor (color) {
+                return utils.toPickerColor(color);
+            },
+            // El color picker avisa en cada movimiento: manda el color cuando deja de cambiar
+            colorChanged (dispositivo, color) {
+                const apiColor = utils.toApiColor(color);
+                if (apiColor === utils.toApiColor(this.toPickerColor(dispositivo.state.color))) {
+                    return;
+                }
+                clearTimeout(this.colorTimers[dispositivo.id]);
+                this.colorTimers[dispositivo.id] = setTimeout(() => {
+                    this.doSomethingWithValue(dispositivo.id, 'setColor', [apiColor]);
+                }, COLOR_DELAY_MS);
             },
             async updateDeviceInfo (id, data) {
                 await api.updateObjInfo("devices/", id, data)
                 this.getDevices();
             },
             saveInfoFromMenu (id, data) {
-                if (data.name.length > 3 && data.name.length < 60) {
+                if (utils.isValidName(data.name)) {
                     this.hideMenu(id);
                     this.updateDeviceInfo(id, data);
-                    this.getDevices();
                 } else {
                     this.$refs.snackComp.showSnack("Error: El nombre tiene que tener entre 3 y 60 caracteres", "red darken-2");
                 }
@@ -654,10 +726,8 @@
                 this.hideMenu(id);
 
                 for (let i = 0; i < this.objs.length; i ++){
-                    if (this.objs[i].id === id){
-                        if (this.objs[i].hasOwnProperty("room")){
-                            let res = await api.deleteObj("rooms/devices/", id);
-                        }
+                    if (this.objs[i].id === id && this.objs[i].hasOwnProperty("room")){
+                        await api.deleteObj("rooms/devices/", id);
                     }
                 }
                 let res = await api.deleteObj("devices/", id);
@@ -666,63 +736,31 @@
                 this.getDevices();
 
                 //Eliminamos la/s rutina/s que tenia dicho dispositvo
-                let routines = await api.getObject('routines')
-                routines = routines['result']
-
-                for(var i=0;i<routines.length;i++){
-                    for(var j=0;j<routines[i].actions.length;i++){
-                            if(routines[i].actions[j].device.id === id){
-                                res = await api.deleteObj('routines/', routines[i].id);
-                                break;
-                            }
+                let routines = (await api.getObject('routines'))['result'] || []
+                for (let i = 0; i < routines.length; i++){
+                    if (routines[i].actions.some(action => action.device.id === id)){
+                        await api.deleteObj('routines/', routines[i].id);
                     }
                 }
-
             },
             setNewNameDefault (name) {
                 this.newName = name;
             },
             hideMenu (id) {
-                this.menuVisibility[id] = false;
+                this.$set(this.menuVisibility, id, false);
             },
             loadData(id){
-                this.roomId = id
-                // Esto tiene que ser en este orden, porque sino va a devolver vacio
-                // Primero hace el getter de los rooms y los dispositivos asociados a cada uno
+                this.currentRoomId = id
                 this.getRooms();
-                // Despues hace el getter de los devices
                 this.getDevices();
             },
             sendFilter(filter){
-                if (filter === ""){
-                    this.filteredObjs = this.objs;
-                } else {
-                    let aux = [];
-                    if (filter.length > this.activeFilter.length){
-                        for (let i = 0; i < this.filteredObjs.length; i++){
-                            if (this.filteredObjs[i].name.toLowerCase().includes(filter)){
-                                aux.push(this.filteredObjs[i])
-                            }
-                        }
-                    } else {
-                        for (let i = 0; i < this.objs.length; i++){
-                            if (this.objs[i].name.toLowerCase().includes(filter)){
-                                aux.push(this.objs[i])
-                            }
-                        }
-                    }
-                    this.filteredObjs = aux;
-                }
                 this.activeFilter = filter;
+                this.filteredObjs = utils.filterByName(this.objs, filter);
             }
         },
         created () {
-            console.log("CREATED")
-            console.log(this.roomId)
-            // Esto tiene que ser en este orden, porque sino va a devolver vacio
-            // Primero hace el getter de los rooms y los dispositivos asociados a cada uno
             this.getRooms();
-            // Despues hace el getter de los devices
             this.getDevices();
         },
     }

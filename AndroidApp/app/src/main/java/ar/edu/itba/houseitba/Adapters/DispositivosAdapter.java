@@ -48,7 +48,7 @@ public class DispositivosAdapter extends RecyclerView.Adapter<DispositivosAdapte
                     List<Device> filteredList = new ArrayList<>();
 
                     for (Device dev : dataset){
-                        deviceType = mContext.getResources().getString(Util.getResId(dev.getTypeName(), R.string.class));
+                        deviceType = Util.getDeviceTypeName(mContext, dev.getTypeName());
                         if (dev.getName().toLowerCase().contains(filter) || deviceType.toLowerCase().contains(filter)){
                             filteredList.add(dev);
                         }
@@ -126,7 +126,7 @@ public class DispositivosAdapter extends RecyclerView.Adapter<DispositivosAdapte
         // - replace the contents of the view with that element
         holder.favorite.setOnCheckedChangeListener(null);
         holder.primaryTextView.setText(this.datasetFiltered.get(position).getName());
-        holder.secondaryTextView.setText(mContext.getResources().getString(Util.getResId(this.datasetFiltered.get(position).getTypeName(), R.string.class)));
+        holder.secondaryTextView.setText(Util.getDeviceTypeName(mContext, this.datasetFiltered.get(position).getTypeName()));
         //holder.secondaryStatusTextView.setText(getDeviceStatus(this.datasetFiltered.get(position)));
         holder.favorite.setChecked(this.datasetFiltered.get(position).isFav());
         holder.favorite.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {

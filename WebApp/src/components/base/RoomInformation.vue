@@ -82,9 +82,6 @@
                 this.$refs.infoOverlay.display()
                 this.$refs.dispositivosComponentModal.loadData(id)
             },
-            createNewDevice: function () {
-                //this.$refs.createDeviceModal.displayCreateDevice();
-            },
             addDevice: function () {
                 this.addVisible = true
             },
@@ -93,9 +90,6 @@
                 this.roomId = null
                 this.addVisible = false
                 this.devicesToAdd = [];
-            },
-            chooseExistingDevice: function () {
-                //this.$refs.addDeviceModal.displayAddDevice();
             },
             async deleteObj () {
                 // Recupero los dispositivos para ese room
@@ -111,27 +105,9 @@
                 this.$emit('onUpdate')
             },
             async updateInfo (name) {
-                if (name.length > 3) {
+                if (utils.isValidName(name)) {
                     await api.updateObjInfo('rooms/', this.roomId, { 'name': name })
                     this.$emit('onUpdate')
-                }
-            },
-            async createRoom () {
-                // Crea el room
-                let response = await api.createObject('rooms', { 'name': this.room.name })
-                if (!response.hasOwnProperty('error')) {
-                    let roomId = response.result.id
-                    let uniqueDevices = utils.getUniqueDevicesFromArray(this.room.devices)
-                    for (let i = 0; i < uniqueDevices.length; i++) {
-                        let device = uniqueDevices[i]
-                        let res = await api.createObjectWithoutData('rooms/' + roomId + '/devices/' + device.id)
-                    }
-                    // CREATE ROOM
-                    this.$emit('onCreateRoom', this.room)
-                    this.$refs.addDeviceModal.getDevices()
-                    this.clearNewRoom()
-                } else {
-                    console.log(error)
                 }
             },
             addDeviceToList: function (device) {
@@ -142,24 +118,6 @@
             },
             chooseExistingDevice: function () {
                 this.$refs.addDeviceModal.displayAddDevice()
-            },
-            async createRoom () {
-                // Crea el room
-                let response = await api.createObject('rooms', { 'name': this.room.name })
-                if (!response.hasOwnProperty('error')) {
-                    let roomId = response.result.id
-                    let uniqueDevices = utils.getUniqueDevicesFromArray(this.room.devices)
-                    for (let i = 0; i < uniqueDevices.length; i++) {
-                        let device = uniqueDevices[i]
-                        let res = await api.createObjectWithoutData('rooms/' + roomId + '/devices/' + device.id)
-                    }
-                    // CREATE ROOM
-                    this.$refs.addDeviceModal.getDevices()
-                    this.clearNewRoom()
-                    this.$emit('onCreateRoom', this.room)
-                } else {
-                    console.log(error)
-                }
             },
             async addDevicesToRoom () {
                 let uniqueDevices = utils.getUniqueDevicesFromArray(this.devicesToAdd)

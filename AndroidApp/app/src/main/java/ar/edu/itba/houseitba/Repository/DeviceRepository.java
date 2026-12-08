@@ -61,7 +61,7 @@ public class DeviceRepository extends Repository {
                     @Override
                     public void onFailure(Call<DeviceResponse> call, Throwable t) {
                         data.postValue(new ArrayList<Device>());
-                        Log.e("GET DEVICES", t.getMessage());
+                        Log.e("GET DEVICES", String.valueOf(t.getMessage()));
                     }
                 });
             }
@@ -89,7 +89,7 @@ public class DeviceRepository extends Repository {
                 @Override
                 public void onFailure(Call<OneDeviceResponse> call, Throwable t) {
                     data.postValue(null);
-                    Log.e("GET DEVICE BY ID", t.getMessage());
+                    Log.e("GET DEVICE BY ID", String.valueOf(t.getMessage()));
                 }
             });
         }
@@ -130,7 +130,7 @@ public class DeviceRepository extends Repository {
                     @Override
                     public void onFailure(Call<DeviceResponse> call, Throwable t) {
                         data.postValue(new ArrayList<Device>());
-                        Log.e("GET FAVORITES", t.getMessage());
+                        Log.e("GET FAVORITES", String.valueOf(t.getMessage()));
                     }
                 });
             }
@@ -159,7 +159,7 @@ public class DeviceRepository extends Repository {
 
                 @Override
                 public void onFailure(Call<Void> call, Throwable t) {
-                    Log.e("UPDATE DEVICES", t.getMessage());
+                    Log.e("UPDATE DEVICES", String.valueOf(t.getMessage()));
                 }
             });
         }
@@ -191,7 +191,7 @@ public class DeviceRepository extends Repository {
             @Override
             public void onFailure(Call<ar.edu.itba.houseitba.Classes.Response> call, Throwable t) {
                 result.setValue(false);
-                Log.e("DO_ACTION", t.getMessage());
+                Log.e("DO_ACTION", String.valueOf(t.getMessage()));
             }
         });
         return result;
@@ -215,7 +215,7 @@ public class DeviceRepository extends Repository {
             @Override
             public void onFailure(Call<ar.edu.itba.houseitba.Classes.Response> call, Throwable t) {
                 result.setValue(false);
-                Log.e("DO_ACTION", t.getMessage());
+                Log.e("DO_ACTION", String.valueOf(t.getMessage()));
             }
         });
         return result;
@@ -239,7 +239,7 @@ public class DeviceRepository extends Repository {
             @Override
             public void onFailure(Call<ar.edu.itba.houseitba.Classes.Response> call, Throwable t) {
                 result.setValue(false);
-                Log.e("DO_ACTION", t.getMessage());
+                Log.e("DO_ACTION", String.valueOf(t.getMessage()));
             }
         });
         return result;
@@ -255,7 +255,9 @@ public class DeviceRepository extends Repository {
                             verifyUpdates(context, DeviceCache.GetDeviceCache(), response.body().devices);
                         }
                         DeviceCache.StoreCache(response.body().devices);
-                        MainActivity.getInstance().notifyWorkerFinished();
+                        // The worker can run without the main activity (e.g. app in background)
+                        if (MainActivity.getInstance() != null)
+                            MainActivity.getInstance().notifyWorkerFinished();
                     }
 
                     //Notification.CreateNotification(context);
@@ -266,7 +268,7 @@ public class DeviceRepository extends Repository {
 
                 @Override
                 public void onFailure(Call<DeviceResponse> call, Throwable t) {
-                    Log.e("GET DEVICES", t.getMessage());
+                    Log.e("GET DEVICES", String.valueOf(t.getMessage()));
                 }
             });
         }

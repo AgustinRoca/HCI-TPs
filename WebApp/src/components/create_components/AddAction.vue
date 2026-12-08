@@ -48,8 +48,8 @@
             </template>
         </v-slider>
         <v-color-picker
-            v-else-if="this.action.hasColor && action.needValue"
-            v-model="this.action.value"
+            v-else-if="action.hasColor && action.needValue"
+            v-model="action.value"
             style="width: 100%"
             v-on:input="valueChanged">
         </v-color-picker>
@@ -84,14 +84,14 @@
                 this.$refs.createOverlay.setCreateVisibility(false);
             },
             async getAllData() {
-                // Getter de todos los dispositivos
-                this.existingDevices = (await api.getObject("devices")).devices;
-                // Lo pasa a los nombres solo
-                for (let i = 0; i < this.existingDevices.length; i++){
-                    this.existingDevicesNames.push(this.existingDevices[i].name)
-                }
+                // Empieza de cero cada vez que se abre, para no duplicar las listas
+                this.existingDevices = [];
+                this.existingDevicesNames = [];
+                this.actions_per_device_type = {};
+                this.rooms = [];
+                this.roomNamesToIds = {};
                 // Getter de todos los tipos de dispositivos
-                let devicetypes = (await api.getObject("devicetypes")).result;
+                let devicetypes = (await api.getObject("devicetypes")).result || [];
                 // Getter de los dispositivos no soportados
                 let unsupportedDevices = utils.getUnsupportedDevices();
                 // Recupera las acciones de los dispositivos soportados
@@ -100,8 +100,13 @@
                         this.actions_per_device_type[devicetypes[i].id] = devicetypes[i].actions;
                     }
                 }
+                // Getter de los dispositivos, solo los de tipos soportados
+                let devices = (await api.getObject("devices")).devices || [];
+                this.existingDevices = devices.filter(device => this.actions_per_device_type[device.type.id] !== undefined);
+                // Lo pasa a los nombres solo
+                this.existingDevicesNames = this.existingDevices.map(device => device.name);
                 // Getter de todos los cuartos
-                let auxRooms = (await api.getObject("rooms")).result;
+                let auxRooms = (await api.getObject("rooms")).result || [];
                 for (let i = 0; i < auxRooms.length; i++){
                     this.rooms.push(auxRooms[i].name);
                     this.roomNamesToIds[auxRooms[i].name] = auxRooms[i].id;
@@ -113,6 +118,10 @@
                 this.selectedActionName = "";
                 this.selectedAction = {};
                 this.action.needValue = false;
+                this.$refs.createOverlay.setCreateVisibility(false);
+                if (!this.selectedDevice){
+                    return;
+                }
                 for (let i = 0; i < this.actions_per_device_type[this.selectedDevice.type.id].length; i++){
                     let action = (this.actions_per_device_type[this.selectedDevice.type.id])[i];
                     this.actionsForDevice.push(action.name);
@@ -165,7 +174,8 @@
                             this.action.hasRoom = false;
                             this.action.hasValue = false;
                             this.action.needValue = true;
-                            this.action.value = "";
+                            // Con un valor inicial de 7 caracteres el picker devuelve '#RRGGBB'
+                            this.action.value = "#FFFFFF";
                         }
                     }  else if (this.selectedAction.params[0].hasOwnProperty("minValue")){
                         this.action.min = this.selectedAction.params[0].minValue;
@@ -217,43 +227,17 @@
                 if (this.action.hasRoom && this.action.needValue){
                     this.action.value = this.roomNamesToIds[this.action.value];
                 }
+                if (this.action.hasColor && this.action.needValue){
+                    // La API espera 'RRGGBB'
+                    this.action.value = utils.toApiColor(this.action.value);
+                }
                 if (this.action.value === ""){
                     this.$emit("onAddConfig", this.selectedDevice.id, this.selectedDevice.name, this.selectedAction.name, []);
                 } else {
                     this.$emit("onAddConfig", this.selectedDevice.id, this.selectedDevice.name, this.selectedAction.name, [this.action.value]);
                 }
-            },
-            async getDevices(){
-                // Recupera los dispositivos de la API
-                let devices = (await api.getObject("devices")).devices;
-                // Los pasa a un diccionario
-                let deviceDic = utils.devicesToDic(devices);
-
-                if (!this.isRoutine){
-                    // Recupera los cuartos de la API
-                    const rooms = (await api.getObject("rooms")).result;
-
-                    // Itera por los cuartos consiguiendo los devices que estan en cada uno y marca como undefined
-                    for (let i = 0; i < rooms.length; i++){
-                        let devicesInRoom = (await api.getDevicesForRoom(rooms[i].id)).result;
-                        for (let j = 0; j < devicesInRoom.length; j++){
-                            deviceDic[devicesInRoom[j].id] = undefined;
-                        }
-                    }
-
-                    // Limpia los undefined que se pusieron para que sea mas performante, en vez de hacer delete
-                    deviceDic = utils.cleanDictionary(deviceDic);
-                }
-
-                // Lleva el diccionario a un array de devices disponibles
-                devices = utils.dictionaryValuesToArray(deviceDic);
-                // Lleva el array a un diccionario indexado por el nombre del dispositivo
-                this.device_name_to_device = utils.deviceArrayToNamedDictionary(devices);
-                // Lleva el diccionario de nombres a un array de nombres
-                this.existingDevices = utils.dictionaryKeysToArray(this.device_name_to_device);
             }
         },
-        device_name_to_device: {},
         data () {
             return {
                 existingDevices: [],
@@ -264,9 +248,8 @@
                 selectedActionName: "",
                 selectedAction: {},
                 selectedDevice: {},
-                device_name_to_device: {},
                 rooms:[],
-                roomNamesToIds: [],
+                roomNamesToIds: {},
                 action: {
                     needValue: false,
                     hasOptions: false,
@@ -281,10 +264,6 @@
             }
 
         },
-        created () {
-            //this.getAllData();
-            //this.getDevices();
-        }
     }
 </script>
 

@@ -145,6 +145,9 @@
     <string name="refrigerator">Heladera</string>
     <string name="alarm">Alarma</string>
     <string name="vacuum">Aspiradora</string>
+    <string name="speaker">Parlante</string>
+    <string name="device_not_supported">Este tipo de dispositivo no está soportado</string>
+    <string name="device_not_available">No se pudo cargar el dispositivo, intente nuevamente</string>
     <string name="notif_newDevice_title">Nuevos Dispositivos</string>
     <string name="notif_newDevice_body">Se cargaron nuevos dispositivos, entra y miralos…</string>
     <string name="notf_deviceDeleted_title">Dispositivo Eliminado</string>

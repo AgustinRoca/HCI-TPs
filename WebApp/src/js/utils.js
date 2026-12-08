@@ -51,8 +51,8 @@ export function getErrorByCode(code){
 
 export function handleResponse(response){
     let snack = {};
-    if (response.hasOwnProperty('error')) {
-        if (response.error.hasOwnProperty('code')) {
+    if (!response || response.hasOwnProperty('error')) {
+        if (response && response.error && response.error.hasOwnProperty('code')) {
             snack.text = getErrorByCode(response.error.code);
             snack.color = "red darken-2";
         } else {
@@ -170,4 +170,46 @@ export function removeById(arr, id){
         }
     }
     return result;
+}
+
+/**
+ * Los elementos cuyo nombre contiene el filtro, sin distinguir mayúsculas.
+ */
+export function filterByName(items, filter){
+    const text = (filter || '').trim().toLowerCase();
+    if (text === ''){
+        return items;
+    }
+    return items.filter(item => item.name.toLowerCase().includes(text));
+}
+
+/**
+ * El nombre de un dispositivo, cuarto o rutina tiene entre 3 y 60 caracteres.
+ */
+export function isValidName(name){
+    return typeof name === 'string' && name.length >= 3 && name.length <= 60;
+}
+
+/**
+ * Un color del color picker ('#RRGGBB' o '#RRGGBBAA') en el formato de la API ('RRGGBB').
+ */
+export function toApiColor(color){
+    return String(color).replace('#', '').substr(0, 6).toUpperCase();
+}
+
+/**
+ * Un color de la API ('RRGGBB') en el formato del color picker ('#RRGGBB'). Blanco si no hay color.
+ */
+export function toPickerColor(color){
+    if (typeof color !== 'string' || !/^#?[0-9a-fA-F]{6}/.test(color)){
+        return '#FFFFFF';
+    }
+    return '#' + color.replace('#', '').substr(0, 6).toUpperCase();
+}
+
+/**
+ * Si la respuesta de una acción es un error: sin respuesta, con error, o con resultado false.
+ */
+export function isActionFailure(response){
+    return !response || response.hasOwnProperty('error') || response.result === false;
 }

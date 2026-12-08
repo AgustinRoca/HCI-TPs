@@ -2,11 +2,13 @@ package ar.edu.itba.houseitba.Activities;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.widget.Toast;
 
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.navigation.NavController;
 
+import ar.edu.itba.houseitba.Cache.DeviceCache;
 import ar.edu.itba.houseitba.R;
 import ar.edu.itba.houseitba.ui.DispositivosTypes.AcConfigFragment;
 import ar.edu.itba.houseitba.ui.DispositivosTypes.AlarmConfigFragment;
@@ -45,6 +47,20 @@ public class DeviceActivity extends AppCompatActivity {
         if (ab != null)
             ab.setTitle(deviceName);
 
+        // The fragments read the device from the cache, which can be empty
+        // (e.g. the process was restarted from a notification, or the cache expired)
+        if (DeviceCache.GetDeviceById(deviceId) == null) {
+            Toast.makeText(this, getString(R.string.device_not_available), Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
+
+        if (savedInstanceState != null) {
+            // The fragment was restored by the system (e.g. after a rotation) and keeps the device id in its arguments
+            this.deviceConfigFragment = (DeviceConfigFragment) getSupportFragmentManager().findFragmentById(R.id.device_container);
+            return;
+        }
+
         // This switch determines the device type fragment to be loaded
         // Generates a new instance of that class
         switch(deviceType){
@@ -69,14 +85,17 @@ public class DeviceActivity extends AppCompatActivity {
             case REFRIGERATOR:
                 this.deviceConfigFragment = RefrigeratorConfigFragment.newInstance();
                 break;
+            default:
+                // Device types without a configuration screen (e.g. vacuum, speaker)
+                Toast.makeText(this, getString(R.string.device_not_supported), Toast.LENGTH_LONG).show();
+                finish();
+                return;
         }
 
         deviceConfigFragment.setData(deviceId);
 
-        if (savedInstanceState == null) {
-            getSupportFragmentManager().beginTransaction()
-                    .replace(R.id.device_container, deviceConfigFragment)
-                    .commitNow();
-        }
+        getSupportFragmentManager().beginTransaction()
+                .replace(R.id.device_container, deviceConfigFragment)
+                .commitNow();
     }
 }

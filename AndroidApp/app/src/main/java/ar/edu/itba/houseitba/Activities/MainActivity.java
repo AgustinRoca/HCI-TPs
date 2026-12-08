@@ -146,7 +146,10 @@ public class MainActivity extends AppCompatActivity {
                 id = R.id.rutinas;
                 break;
         }
-        navController.navigate(id);
+        // The NavHost already starts at dispositivos and restores its own back stack when recreated (e.g. rotation),
+        // so only navigate on the first creation and to another tab, otherwise a duplicate screen is pushed
+        if (savedInstanceState == null && id != R.id.dispositivos)
+            navController.navigate(id);
 
         //dispositivosViewModel = ViewModelProviders.of(this).get(DispositivosViewModel.class);
 

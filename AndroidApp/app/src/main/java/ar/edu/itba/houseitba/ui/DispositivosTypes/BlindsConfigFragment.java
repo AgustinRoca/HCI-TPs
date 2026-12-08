@@ -2,7 +2,7 @@ package ar.edu.itba.houseitba.ui.DispositivosTypes;
 
 import android.os.Bundle;
 import android.os.Handler;
-import android.util.Range;
+import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -11,8 +11,6 @@ import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import java.util.Observable;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.lifecycle.LifecycleOwner;
@@ -20,10 +18,10 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProviders;
 
-import androidx.work.impl.Schedulers;
 import ar.edu.itba.houseitba.Classes.Action;
 import ar.edu.itba.houseitba.Classes.Devices.Device;
 import ar.edu.itba.houseitba.R;
+import ar.edu.itba.houseitba.Utils.Util;
 
 public class BlindsConfigFragment extends DeviceConfigFragment {
 
@@ -32,10 +30,9 @@ public class BlindsConfigFragment extends DeviceConfigFragment {
     private ProgressBar progressBar;
     private TextView progressTV;
 
-    private Thread threadClose;
-    private Thread threadOpen;
-    private Handler handlerClose;
-    private Handler handlerOpen;
+    // Thread that animates the progress while the blinds open or close (only one at a time)
+    private Thread progressThread;
+    private final Handler uiHandler = new Handler(Looper.getMainLooper());
 
     public static BlindsConfigFragment newInstance() {
         return new BlindsConfigFragment();
@@ -70,94 +67,29 @@ public class BlindsConfigFragment extends DeviceConfigFragment {
         });
     }
 
+    @Override
+    public void onDestroyView() {
+        stopProgressThread();
+        super.onDestroyView();
+    }
+
     private void updateUIToDevice(){
         Device device = this.mViewModel.getDevice();
+
+        // The animation starts from the current level of the device
+        this.progressBar.setProgress(device.getState().level);
 
         if (device.getState().status.equals("opened") || device.getState().status.equals("opening")){
             this.blindsRadioGroup.check(R.id.radio_blinds_open);
             if (device.getState().level > 0){
-                progressTV.setText(getString(R.string.opening));
-                progressTV.setVisibility(View.VISIBLE);
-                handlerOpen = new Handler();
-                threadOpen = new Thread(new Runnable() {
-                    public void run() {
-                        int progressStatus = progressBar.getProgress();
-                        boolean isKilled = false;
-                        while (progressStatus >= 0 && !isKilled) {
-                            try {
-                                progressStatus -= 1;
-                                int finalProgressStatus = progressStatus;
-                                handlerOpen.post(new Runnable() {
-                                    public void run() {
-                                        progressBar.setProgress(finalProgressStatus);
-                                        if (progressTV.getVisibility() == View.GONE){
-                                            progressTV.setVisibility(View.VISIBLE);
-                                        } else{
-                                            progressTV.setVisibility(View.GONE);
-                                        }
-                                    }
-                                });
-                                Thread.sleep(1000);
-                            } catch (InterruptedException e) {
-                                e.printStackTrace();
-                                isKilled = true;
-                                progressTV.setVisibility(View.GONE);
-                            }
-                        }
-                        progressTV.setVisibility(View.GONE);
-                    }
-                });
-
-                if (threadClose != null){
-                    threadClose.interrupt();
-                }
-
-                threadOpen.start();
+                startProgressThread(true);
             }
         } else {
             this.blindsRadioGroup.check(R.id.radio_blinds_closed);
             if (device.getState().level < 100){
-                progressTV.setText(getString(R.string.closing));
-                progressTV.setVisibility(View.VISIBLE);
-                handlerClose = new Handler();
-                threadClose = new Thread(new Runnable() {
-                    public void run() {
-                        int progressStatus = progressBar.getProgress();
-                        boolean isKilled = false;
-                        while (progressStatus <= 100 && !isKilled) {
-                            try {
-                                progressStatus += 1;
-                                int finalProgressStatus = progressStatus;
-                                handlerClose.post(new Runnable() {
-                                    public void run() {
-                                        progressBar.setProgress(finalProgressStatus);
-                                        if (progressTV.getVisibility() == View.GONE){
-                                            progressTV.setVisibility(View.VISIBLE);
-                                        } else{
-                                            progressTV.setVisibility(View.GONE);
-                                        }
-                                    }
-                                });
-                                Thread.sleep(1000);
-                            } catch (InterruptedException e) {
-                                e.printStackTrace();
-                                isKilled = true;
-                                progressTV.setVisibility(View.GONE);
-                            }
-                        }
-                        progressTV.setVisibility(View.GONE);
-                    }
-                });
-
-                if (threadOpen != null){
-                    threadOpen.interrupt();
-                }
-
-                threadClose.start();
+                startProgressThread(false);
             }
         }
-
-        this.progressBar.setProgress(device.getState().level);
 
         this.blindsRadioGroup.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
             @Override
@@ -172,47 +104,10 @@ public class BlindsConfigFragment extends DeviceConfigFragment {
                         actionResult.observe((LifecycleOwner) getContext(), new Observer<Object>() {
                             @Override
                             public void onChanged(Object aObject) {
-                                if(!(Boolean)aObject)
+                                if(Util.isFailure(aObject))
                                     Toast.makeText(getContext(), getContext().getString(R.string.fail_close), Toast.LENGTH_LONG).show();
-                                else {
-                                    progressTV.setText(getString(R.string.closing));
-                                    progressTV.setVisibility(View.VISIBLE);
-                                    handlerClose = new Handler();
-                                    threadClose = new Thread(new Runnable() {
-                                        public void run() {
-                                            int progressStatus = progressBar.getProgress();
-                                            boolean isKilled = false;
-                                            while (progressStatus <= 100 && !isKilled) {
-                                                try {
-                                                    progressStatus += 1;
-                                                    int finalProgressStatus = progressStatus;
-                                                    handlerClose.post(new Runnable() {
-                                                        public void run() {
-                                                            progressBar.setProgress(finalProgressStatus);
-                                                            if (progressTV.getVisibility() == View.GONE){
-                                                                progressTV.setVisibility(View.VISIBLE);
-                                                            } else{
-                                                                progressTV.setVisibility(View.GONE);
-                                                            }
-                                                        }
-                                                    });
-                                                    Thread.sleep(1000);
-                                                } catch (InterruptedException e) {
-                                                    e.printStackTrace();
-                                                    isKilled = true;
-                                                    progressTV.setVisibility(View.GONE);
-                                                }
-                                            }
-                                            progressTV.setVisibility(View.GONE);
-                                        }
-                                    });
-
-                                    if (threadOpen != null){
-                                        threadOpen.interrupt();
-                                    }
-
-                                    threadClose.start();
-                                }
+                                else
+                                    startProgressThread(false);
                             }
                         });
                         break;
@@ -221,53 +116,72 @@ public class BlindsConfigFragment extends DeviceConfigFragment {
                         actionResult.observe((LifecycleOwner) getContext(), new Observer<Object>() {
                             @Override
                             public void onChanged(Object aObject) {
-                                if(!(Boolean)aObject)
+                                if(Util.isFailure(aObject))
                                     Toast.makeText(getContext(), getContext().getString(R.string.fail_open) , Toast.LENGTH_LONG).show();
-                                else{
-                                    progressTV.setText(getString(R.string.opening));
-                                    progressTV.setVisibility(View.VISIBLE);
-                                    handlerOpen = new Handler();
-                                    threadOpen = new Thread(new Runnable() {
-                                        public void run() {
-                                            int progressStatus = progressBar.getProgress();
-                                            boolean isKilled = false;
-                                            while (progressStatus >= 0 && !isKilled) {
-                                                try {
-                                                    progressStatus -= 1;
-                                                    int finalProgressStatus = progressStatus;
-                                                    handlerOpen.post(new Runnable() {
-                                                        public void run() {
-                                                            progressBar.setProgress(finalProgressStatus);
-                                                            if (progressTV.getVisibility() == View.GONE){
-                                                                progressTV.setVisibility(View.VISIBLE);
-                                                            } else{
-                                                                progressTV.setVisibility(View.GONE);
-                                                            }
-                                                        }
-                                                    });
-                                                    Thread.sleep(1000);
-                                                } catch (InterruptedException e) {
-                                                    e.printStackTrace();
-                                                    isKilled = true;
-                                                    progressTV.setVisibility(View.GONE);
-                                                }
-                                            }
-                                            progressTV.setVisibility(View.GONE);
-                                        }
-                                    });
-
-                                    if (threadClose != null){
-                                        threadClose.interrupt();
-                                    }
-
-                                    threadOpen.start();
-                                }
+                                else
+                                    startProgressThread(true);
                             }
                         });
                         break;
                 }
             }
         });
+    }
+
+    // Animates the progress bar (opening goes down to 0, closing goes up to 100) and blinks the status label.
+    // The thread only sleeps: every UI change is posted to the main thread, and stops once the thread is replaced or the view is destroyed
+    private void startProgressThread(final boolean opening){
+        if (getView() == null)
+            return;
+
+        stopProgressThread();
+
+        progressTV.setText(getString(opening ? R.string.opening : R.string.closing));
+        progressTV.setVisibility(View.VISIBLE);
+
+        final int startProgress = progressBar.getProgress();
+        progressThread = new Thread(new Runnable() {
+            public void run() {
+                final Thread self = Thread.currentThread();
+                int progressStatus = startProgress;
+                try {
+                    while (opening ? progressStatus >= 0 : progressStatus <= 100) {
+                        progressStatus += opening ? -1 : 1;
+                        final int finalProgressStatus = progressStatus;
+                        uiHandler.post(new Runnable() {
+                            public void run() {
+                                if (progressThread != self || getView() == null)
+                                    return;
+                                progressBar.setProgress(finalProgressStatus);
+                                if (progressTV.getVisibility() == View.GONE){
+                                    progressTV.setVisibility(View.VISIBLE);
+                                } else{
+                                    progressTV.setVisibility(View.GONE);
+                                }
+                            }
+                        });
+                        Thread.sleep(1000);
+                    }
+                } catch (InterruptedException e) {
+                    // Stopped: another animation started or the view was destroyed
+                    return;
+                }
+                uiHandler.post(new Runnable() {
+                    public void run() {
+                        if (progressThread == self && getView() != null)
+                            progressTV.setVisibility(View.GONE);
+                    }
+                });
+            }
+        });
+        progressThread.start();
+    }
+
+    private void stopProgressThread(){
+        if (progressThread != null){
+            progressThread.interrupt();
+            progressThread = null;
+        }
     }
 
 }

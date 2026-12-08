@@ -1,6 +1,7 @@
 package ar.edu.itba.houseitba.ui.DispositivosTypes;
 
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -18,6 +19,7 @@ import androidx.lifecycle.ViewModelProviders;
 import ar.edu.itba.houseitba.Classes.Action;
 import ar.edu.itba.houseitba.Classes.Devices.Device;
 import ar.edu.itba.houseitba.R;
+import ar.edu.itba.houseitba.Utils.Util;
 
 public class AlarmConfigFragment extends DeviceConfigFragment {
 
@@ -49,6 +51,7 @@ public class AlarmConfigFragment extends DeviceConfigFragment {
         return root;
     }
 
+    // The security code is validated by the API: the action fails if the code is wrong
     @Override
     public void onActivityCreated(@Nullable Bundle savedInstanceState) {
         super.onActivityCreated(savedInstanceState);
@@ -59,17 +62,15 @@ public class AlarmConfigFragment extends DeviceConfigFragment {
         this.btnArmStay.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (passwordET.getText() == null){
+                if (TextUtils.isEmpty(passwordET.getText())){
                     Toast.makeText(getContext(), getContext().getString(R.string.fail_passwordNeeded), Toast.LENGTH_LONG).show();
-                } else if (!passwordET.getText().toString().equals(device.getMeta("code"))){
-                    Toast.makeText(getContext(), getContext().getString(R.string.fail_invalidPassword), Toast.LENGTH_LONG).show();
                 } else {
                     MutableLiveData<Object> actionResult = null;
                     actionResult = mViewModel.doActionWithParams(new Action(device.getId(), "armStay", passwordET.getText().toString()));
                     actionResult.observe((LifecycleOwner) getContext(), new Observer<Object>() {
                         @Override
                         public void onChanged(Object aObject) {
-                            if(!(Boolean)aObject)
+                            if(Util.isFailure(aObject))
                                 Toast.makeText(getContext(), getContext().getString(R.string.fail_activateAlarm), Toast.LENGTH_LONG).show();
                         }
                     });
@@ -80,17 +81,15 @@ public class AlarmConfigFragment extends DeviceConfigFragment {
         this.btnArmAway.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (passwordET.getText() == null){
+                if (TextUtils.isEmpty(passwordET.getText())){
                     Toast.makeText(getContext(), getContext().getString(R.string.fail_passwordNeeded), Toast.LENGTH_LONG).show();
-                } else if (!passwordET.getText().toString().equals(device.getMeta("code"))){
-                    Toast.makeText(getContext(), getContext().getString(R.string.fail_invalidPassword), Toast.LENGTH_LONG).show();
                 } else {
                     MutableLiveData<Object> actionResult = null;
                     actionResult = mViewModel.doActionWithParams(new Action(device.getId(), "armAway", passwordET.getText().toString()));
                     actionResult.observe((LifecycleOwner) getContext(), new Observer<Object>() {
                         @Override
                         public void onChanged(Object aObject) {
-                            if (!(Boolean) aObject)
+                            if (Util.isFailure(aObject))
                                 Toast.makeText(getContext(), getContext().getString(R.string.fail_activateAlarm), Toast.LENGTH_LONG).show();
                         }
                     });
@@ -101,17 +100,15 @@ public class AlarmConfigFragment extends DeviceConfigFragment {
         this.btnDisarm.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (passwordET.getText() == null){
+                if (TextUtils.isEmpty(passwordET.getText())){
                     Toast.makeText(getContext(), getContext().getString(R.string.fail_passwordNeeded), Toast.LENGTH_LONG).show();
-                } else if (!passwordET.getText().toString().equals(device.getMeta("code"))){
-                    Toast.makeText(getContext(), getContext().getString(R.string.fail_invalidPassword), Toast.LENGTH_LONG).show();
                 } else {
                     MutableLiveData<Object> actionResult = null;
                     actionResult = mViewModel.doActionWithParams(new Action(device.getId(), "disarm", passwordET.getText().toString()));
                     actionResult.observe((LifecycleOwner) getContext(), new Observer<Object>() {
                         @Override
                         public void onChanged(Object aObject) {
-                            if (!(Boolean) aObject)
+                            if (Util.isFailure(aObject))
                                 Toast.makeText(getContext(), getContext().getString(R.string.fail_deactivateAlarm), Toast.LENGTH_LONG).show();
                         }
                     });
@@ -122,24 +119,20 @@ public class AlarmConfigFragment extends DeviceConfigFragment {
         this.btnCambiar.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (passwordET.getText() == null){
+                if (TextUtils.isEmpty(passwordET.getText())){
                     Toast.makeText(getContext(), getContext().getString(R.string.fail_passwordNeeded), Toast.LENGTH_LONG).show();
-                } else if (!passwordET.getText().toString().equals(device.getMeta("code"))){
-                    Toast.makeText(getContext(), getContext().getString(R.string.fail_invalidPassword), Toast.LENGTH_LONG).show();
                 } else {
-                    if (newPasswordET.getText() == null){
+                    if (TextUtils.isEmpty(newPasswordET.getText())){
                         Toast.makeText(getContext(), getContext().getString(R.string.fail_newPasswordNeeded), Toast.LENGTH_LONG).show();
                     } else if (!newPasswordET.getText().toString().matches("[0-9]{4}")){
                         Toast.makeText(getContext(), getContext().getString(R.string.fail_newPasswordInvalid), Toast.LENGTH_LONG).show();
                     } else {
-                        device.changeMeta("code", newPasswordET.getText().toString());
-                        mViewModel.updateDevice(device);
                         MutableLiveData<Object> actionResult = null;
                         actionResult = mViewModel.doActionWithExtendedParams(new Action(device.getId(), "changeSecurityCode", passwordET.getText().toString(), newPasswordET.getText().toString()));
                         actionResult.observe((LifecycleOwner) getContext(), new Observer<Object>() {
                             @Override
                             public void onChanged(Object aObject) {
-                                if ((Boolean) aObject)
+                                if (!Util.isFailure(aObject))
                                     Toast.makeText(getContext(), getContext().getString(R.string.success_passwordChange), Toast.LENGTH_LONG).show();
                                 else
                                     Toast.makeText(getContext(), getContext().getString(R.string.fail_passwordChange), Toast.LENGTH_LONG).show();

@@ -100,21 +100,24 @@ public class RoutineAdapter extends RecyclerView.Adapter<RoutineAdapter.RoutineV
     @Override
     public void onBindViewHolder(@NonNull final RoutineViewHolder holder, final int position) {
         holder.nameTextView.setText(this.routinesFiltered.get(position).getName());
-        holder.actionsTextView.setText(holder.itemView.getContext().getString(R.string.routine_actions, ((Integer)routines.get(position).getActions().size()).toString()));
+        holder.actionsTextView.setText(holder.itemView.getContext().getString(R.string.routine_actions, ((Integer)routinesFiltered.get(position).getActions().size()).toString()));
         holder.runButton.setOnClickListener(new View.OnClickListener(){
             @Override
             public void onClick(final View view) {
                 int newPosition = holder.getAdapterPosition();
-                MutableLiveData<Boolean> response = RoutineRepository.runRoutine(routinesFiltered.get(newPosition).getId());
+                if (newPosition == RecyclerView.NO_POSITION)
+                    return;
+                final Routine routine = routinesFiltered.get(newPosition);
+                MutableLiveData<Boolean> response = RoutineRepository.runRoutine(routine.getId());
                 response.observe((LifecycleOwner) view.getContext(), new Observer<Boolean>() {
                     @Override
                     public void onChanged(Boolean aBoolean) {
-                        if(aBoolean) {
-                            Toast.makeText(view.getContext(), view.getContext().getString(R.string.routine_success, routines.get(newPosition).getName()), Toast.LENGTH_LONG).show();
+                        if(Boolean.TRUE.equals(aBoolean)) {
+                            Toast.makeText(view.getContext(), view.getContext().getString(R.string.routine_success, routine.getName()), Toast.LENGTH_LONG).show();
                             DeviceRepository.getDevices(true);
                         }
                         else
-                            Toast.makeText(view.getContext(), view.getContext().getString(R.string.routine_fail, routines.get(newPosition).getName()), Toast.LENGTH_LONG).show();
+                            Toast.makeText(view.getContext(), view.getContext().getString(R.string.routine_fail, routine.getName()), Toast.LENGTH_LONG).show();
                     }
                 });
             }

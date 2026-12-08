@@ -19,6 +19,7 @@ import androidx.lifecycle.ViewModelProviders;
 import ar.edu.itba.houseitba.Classes.Action;
 import ar.edu.itba.houseitba.Classes.Devices.Device;
 import ar.edu.itba.houseitba.R;
+import ar.edu.itba.houseitba.Utils.Util;
 
 public class AcConfigFragment extends DeviceConfigFragment {
 
@@ -80,7 +81,7 @@ public class AcConfigFragment extends DeviceConfigFragment {
                         actionResult.observe((LifecycleOwner) getContext(), new Observer<Object>() {
                             @Override
                             public void onChanged(Object aObject) {
-                                if(aObject == null)
+                                if(Util.isFailure(aObject))
                                     Toast.makeText(getContext(), getString(R.string.fail_on), Toast.LENGTH_LONG).show();
                             }
                         });
@@ -90,7 +91,7 @@ public class AcConfigFragment extends DeviceConfigFragment {
                         actionResult.observe((LifecycleOwner) getContext(), new Observer<Object>() {
                             @Override
                             public void  onChanged(Object aObject) {
-                                if(aObject == null)
+                                if(Util.isFailure(aObject))
                                     Toast.makeText(getContext(), getString(R.string.fail_off), Toast.LENGTH_LONG).show();
                             }
                         });
@@ -129,7 +130,7 @@ public class AcConfigFragment extends DeviceConfigFragment {
                     actionResult.observe((LifecycleOwner) getContext(), new Observer<Object>() {
                         @Override
                         public void  onChanged(Object aObject) {
-                            if (aObject == null)
+                            if (Util.isFailure(aObject))
                                 Toast.makeText(getContext(), getContext().getString(R.string.fail_mode), Toast.LENGTH_LONG).show();
                         }
                     });
@@ -177,7 +178,7 @@ public class AcConfigFragment extends DeviceConfigFragment {
                     actionResult.observe((LifecycleOwner) getContext(), new Observer<Object>() {
                         @Override
                         public void  onChanged(Object aObject) {
-                            if (aObject == null)
+                            if (Util.isFailure(aObject))
                                 Toast.makeText(getContext(), progressTextView.getContext().getString(R.string.fail_verticalSwing), Toast.LENGTH_LONG).show();
                         }
                     });
@@ -230,7 +231,7 @@ public class AcConfigFragment extends DeviceConfigFragment {
                     actionResult.observe((LifecycleOwner) getContext(), new Observer<Object>() {
                         @Override
                         public void  onChanged(Object aObject) {
-                            if (aObject == null)
+                            if (Util.isFailure(aObject))
                                 Toast.makeText(getContext(), getContext().getString(R.string.fail_horizontalSwing), Toast.LENGTH_LONG).show();
 
                         }
@@ -279,7 +280,7 @@ public class AcConfigFragment extends DeviceConfigFragment {
                     actionResult.observe((LifecycleOwner) getContext(), new Observer<Object>() {
                         @Override
                         public void  onChanged(Object aObject) {
-                            if (aObject == null)
+                            if (Util.isFailure(aObject))
                                 Toast.makeText(getContext(), getContext().getString(R.string.fail_fanSpeed), Toast.LENGTH_LONG).show();
 
                         }
@@ -311,7 +312,7 @@ public class AcConfigFragment extends DeviceConfigFragment {
                 actionResult.observe((LifecycleOwner) getContext(), new Observer<Object>() {
                     @Override
                     public void onChanged(Object aObject) {
-                        if (aObject == null)
+                        if (Util.isFailure(aObject))
                             Toast.makeText(getContext(), getContext().getString(R.string.fail_temperature), Toast.LENGTH_LONG).show();
                     }
                 });

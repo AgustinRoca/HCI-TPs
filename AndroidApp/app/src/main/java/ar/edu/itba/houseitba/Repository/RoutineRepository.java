@@ -7,6 +7,7 @@ import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.MutableLiveData;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import ar.edu.itba.houseitba.Cache.RoutineCache;
@@ -41,7 +42,7 @@ public class RoutineRepository extends Repository {
                     @Override
                     public void onFailure(Call<RoutineResponse> call, Throwable t) {
                         data.postValue(new ArrayList<Routine>());
-                        Log.e("GET_ROUTINES", t.getMessage());
+                        Log.e("GET_ROUTINES", String.valueOf(t.getMessage()));
                     }
                 });
             }
@@ -66,7 +67,7 @@ public class RoutineRepository extends Repository {
 
                 @Override
                 public void onFailure(Call<RoutineResponse> call, Throwable t) {
-                    Log.e("GET ROUTINES BY WORKER", t.getMessage());
+                    Log.e("GET ROUTINES BY WORKER", String.valueOf(t.getMessage()));
                 }
             });
         }
@@ -78,14 +79,20 @@ public class RoutineRepository extends Repository {
             WebServiceWrapper.GetServiceInstance().executeRoutine(id).enqueue(new Callback<ExecuteRoutineResponse>() {
                 @Override
                 public void onResponse(Call<ExecuteRoutineResponse> call, Response<ExecuteRoutineResponse> response) {
-                    Log.d("RUN_ROUTINE", String.valueOf(response.body().result[0]));
-                    result.setValue(response.body().result[0]);
+                    // The body is null on a non-2xx response
+                    if (response.body() != null){
+                        Log.d("RUN_ROUTINE", Arrays.toString(response.body().result));
+                        result.setValue(true);
+                    } else {
+                        Log.e("RUN_ROUTINE", "NULL BODY");
+                        result.setValue(false);
+                    }
                 }
 
                 @Override
                 public void onFailure(Call<ExecuteRoutineResponse> call, Throwable t) {
                     result.setValue(false);
-                    Log.e("RUN_ROUTINE", t.getMessage());
+                    Log.e("RUN_ROUTINE", String.valueOf(t.getMessage()));
                 }
             });
         }

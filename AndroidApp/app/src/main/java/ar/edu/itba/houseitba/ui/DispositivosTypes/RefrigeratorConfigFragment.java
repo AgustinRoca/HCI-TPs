@@ -19,6 +19,7 @@ import androidx.lifecycle.ViewModelProviders;
 import ar.edu.itba.houseitba.Classes.Action;
 import ar.edu.itba.houseitba.Classes.Devices.Device;
 import ar.edu.itba.houseitba.R;
+import ar.edu.itba.houseitba.Utils.Util;
 
 public class RefrigeratorConfigFragment extends DeviceConfigFragment {
 
@@ -81,7 +82,7 @@ public class RefrigeratorConfigFragment extends DeviceConfigFragment {
                     actionResult.observe((LifecycleOwner) getContext(), new Observer<Object>() {
                         @Override
                         public void  onChanged(Object aObject) {
-                            if (aObject == null || ((String)aObject).equals("false"))
+                            if (Util.isFailure(aObject))
                                 Toast.makeText(getContext(), getContext().getString(R.string.fail_mode), Toast.LENGTH_LONG).show();
 
                             removeListeners();
@@ -122,7 +123,7 @@ public class RefrigeratorConfigFragment extends DeviceConfigFragment {
                 actionResult.observe((LifecycleOwner) getContext(), new Observer<Object>() {
                     @Override
                     public void onChanged(Object aObject) {
-                        if (aObject == null)
+                        if (Util.isFailure(aObject))
                             Toast.makeText(getContext(), getContext().getString(R.string.fail_temperature), Toast.LENGTH_LONG).show();
 
                         removeListeners();
@@ -162,7 +163,7 @@ public class RefrigeratorConfigFragment extends DeviceConfigFragment {
                 actionResult.observe((LifecycleOwner) getContext(), new Observer<Object>() {
                     @Override
                     public void onChanged(Object aObject) {
-                        if (aObject == null)
+                        if (Util.isFailure(aObject))
                             Toast.makeText(getContext(), getContext().getString(R.string.fail_freezerTemp), Toast.LENGTH_LONG).show();
 
                         removeListeners();

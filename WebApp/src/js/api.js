@@ -82,7 +82,7 @@ export async function getFavoriteDevices(){
     let filteredObjs = []
 
     for (let i = 0; i < objs.length; i++){
-        if (objs[i].meta.fav === true){
+        if (objs[i].meta && objs[i].meta.fav === true){
             filteredObjs.push(objs[i])
         }
     }
@@ -109,17 +109,16 @@ export async function getDevicesForRoom(id){
  * Hace una actualizacion en la BD para una accion
  * @param id del device
  * @param action nombre de la accion
- * @returns {Promise<string>}
+ * @returns {Promise<any>} la respuesta de la API ({result} o {error})
  */
 export async function performAction(id, action){
-    fetch(mainRoute + "devices/" +  id + "/" + action, {
+    return fetch(mainRoute + "devices/" +  id + "/" + action, {
         method: 'PUT',
         headers: {
             'content-type': 'application/json; charset=utf-8',
         },
         responseType: "json"
-    });
-    return '';
+    }).then(res => res.json()).catch(e => ({ error: { description: String(e) } }));
 }
 
 /**
@@ -127,18 +126,17 @@ export async function performAction(id, action){
  * @param id del device
  * @param action nombre de la accion
  * @param value de la accion
- * @returns {Promise<string>}
+ * @returns {Promise<any>} la respuesta de la API ({result} o {error})
  */
 export async function performActionWithValue(id, action, value){
-    fetch(mainRoute + "devices/" +  id + "/" + action, {
+    return fetch(mainRoute + "devices/" +  id + "/" + action, {
         method: 'PUT',
         headers: {
             'content-type': 'application/json; charset=utf-8',
         },
         responseType: "json",
         body: JSON.stringify(value)
-    });
-    return '';
+    }).then(res => res.json()).catch(e => ({ error: { description: String(e) } }));
 }
 
 /**

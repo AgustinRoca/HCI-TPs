@@ -96,7 +96,18 @@ public class Favoritos extends Fragment {
         return root;
     }
 
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        if (INSTANCE == this)
+            INSTANCE = null;
+    }
+
     public void notifyUpdateData(){
+        // The view (and its lifecycle owner) may already be destroyed
+        if (getView() == null)
+            return;
+
         MutableLiveData<List<Device>> data = mViewModel.UpdateDataFromCache();
 
         data.observe(getViewLifecycleOwner(), new Observer<List<Device>>() {
